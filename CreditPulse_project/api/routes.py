@@ -459,8 +459,8 @@ async def generate_whatsapp_reminder(
 
     # Build wa.me link (use client phone as fallback)
     phone_number = client.contact_phone or "919999999999"
-    wa_link = f"https://wa.me/91{phone_number}?text={message.replace(' ', '%20').replace('\n', '%0A')}"
-
+encoded_message = message.replace(' ', '%20').replace('\n', '%0A')
+wa_link = f"https://wa.me/91{phone_number}?text={encoded_message}"
     # Log reminder
     reminder = ReminderLog(
         invoice_id=invoice.id,
