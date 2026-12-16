@@ -20,7 +20,7 @@ openpyxl==3.1.5
 # Validation & Utils
 python-stdnum==1.18
 email-validator==2.2.0
-phonenumbers==8.13.41
+phonenumbers==8.13.42
 
 # Google Gemini (optional - for scanned PDFs)
 google-generativeai==0.8.3
