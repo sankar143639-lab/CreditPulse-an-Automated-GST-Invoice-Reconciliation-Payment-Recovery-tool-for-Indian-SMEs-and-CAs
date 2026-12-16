@@ -433,6 +433,8 @@ async def resolve_issue(
 
 @router.post("/reminders/whatsapp", response_model=ReminderLogOut)
 async def generate_whatsapp_reminder(
+@router.post("/reminders/whatsapp", response_model=ReminderLogOut)
+async def generate_whatsapp_reminder(
     invoice_id: int,
     client: Client = Depends(get_current_client),
     db: AsyncSession = Depends(get_db),
@@ -459,8 +461,9 @@ async def generate_whatsapp_reminder(
 
     # Build wa.me link (use client phone as fallback)
     phone_number = client.contact_phone or "919999999999"
-encoded_message = message.replace(' ', '%20').replace('\n', '%0A')
-wa_link = f"https://wa.me/91{phone_number}?text={encoded_message}"
+    encoded_message = message.replace(' ', '%20').replace('\n', '%0A')
+    wa_link = f"https://wa.me/91{phone_number}?text={encoded_message}"
+
     # Log reminder
     reminder = ReminderLog(
         invoice_id=invoice.id,
@@ -477,7 +480,7 @@ wa_link = f"https://wa.me/91{phone_number}?text={encoded_message}"
         channel=reminder.channel,
         sent_at=reminder.sent_at,
         status=reminder.status,
-    )
+    )    
 
 
 @router.post("/reminders/email", response_model=ReminderLogOut)
