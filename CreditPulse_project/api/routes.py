@@ -430,9 +430,6 @@ async def resolve_issue(
 
 
 # ============ Reminders ============
-
-@router.post("/reminders/whatsapp", response_model=ReminderLogOut)
-async def generate_whatsapp_reminder(
 @router.post("/reminders/whatsapp", response_model=ReminderLogOut)
 async def generate_whatsapp_reminder(
     invoice_id: int,
@@ -449,8 +446,6 @@ async def generate_whatsapp_reminder(
     if not invoice:
         raise HTTPException(status_code=404, detail="Invoice not found")
 
-    # Generate WhatsApp link
-    phone = invoice.counterparty_gstin  # Would need party phone from somewhere
     message = (
         f"Dear {invoice.counterparty_name or 'Customer'},\n\n"
         f"Reminder: Invoice {invoice.invoice_number} dated {invoice.invoice_date} "
@@ -459,12 +454,10 @@ async def generate_whatsapp_reminder(
         f"Thank you,\n{client.business_name}"
     )
 
-    # Build wa.me link (use client phone as fallback)
     phone_number = client.contact_phone or "919999999999"
     encoded_message = message.replace(' ', '%20').replace('\n', '%0A')
     wa_link = f"https://wa.me/91{phone_number}?text={encoded_message}"
 
-    # Log reminder
     reminder = ReminderLog(
         invoice_id=invoice.id,
         channel=ReminderChannel.WHATSAPP_LINK,
@@ -480,68 +473,7 @@ async def generate_whatsapp_reminder(
         channel=reminder.channel,
         sent_at=reminder.sent_at,
         status=reminder.status,
-    )    
-
-
-@router.post("/reminders/email", response_model=ReminderLogOut)
-async def generate_email_reminder(
-    invoice_id: int,
-    client: Client = Depends(get_current_client),
-    db: AsyncSession = Depends(get_db),
-):
-    """Generate email draft for payment reminder."""
-    result = await db.execute(
-        select(Invoice).where(
-            and_(Invoice.id == invoice_id, Invoice.client_id == client.id)
-        )
     )
-    invoice = result.scalar_one_or_none()
-    if not invoice:
-        raise HTTPException(status_code=404, detail="Invoice not found")
-
-    email_draft = f"""
-Subject: Payment Reminder - Invoice {invoice.invoice_number}
-
-Dear {invoice.counterparty_name or 'Customer'},
-
-This is a gentle reminder that invoice {invoice.invoice_number} dated {invoice.invoice_date}
-for an amount of ₹{invoice.total_amount:.2f} is due on {invoice.due_date}.
-
-Invoice Details:
-- Invoice Number: {invoice.invoice_number}
-- Invoice Date: {invoice.invoice_date}
-- Due Date: {invoice.due_date}
-- Taxable Amount: ₹{invoice.taxable_amount:.2f}
-- Tax Amount: ₹{invoice.tax_amount:.2f}
-- Total Amount: ₹{invoice.total_amount:.2f}
-
-We kindly request you to process the payment at your earliest convenience.
-
-For any queries, please contact us at {client.contact_email or 'our office'}.
-
-Best regards,
-{client.business_name}
-GSTIN: {client.gstin}
-    """
-
-    reminder = ReminderLog(
-        invoice_id=invoice.id,
-        channel=ReminderChannel.EMAIL,
-        status=ReminderStatus.GENERATED,
-    )
-    db.add(reminder)
-    await db.commit()
-    await db.refresh(reminder)
-
-    return ReminderLogOut(
-        id=reminder.id,
-        invoice_id=reminder.invoice_id,
-        channel=reminder.channel,
-        sent_at=reminder.sent_at,
-        status=reminder.status,
-    )
-
-
 # ============ Dashboard ============
 
 @router.get("/dashboard", response_model=ClientDashboard)
